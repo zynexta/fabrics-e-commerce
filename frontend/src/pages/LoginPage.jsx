@@ -4,7 +4,7 @@ import { Eye, EyeOff, Lock, ArrowLeft } from 'lucide-react';
 import { useStore, getSafeRedirectPath } from '../context/StoreContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 
-const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174/admin';
+const ADMIN_URL = '/admin';
 
 export default function LoginPage() {
   usePageMeta('Sign In', 'Sign in to your U & A Creations account.');

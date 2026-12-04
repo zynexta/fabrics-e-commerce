@@ -7,7 +7,7 @@ import { primaryCategories, getCategoryBySlug } from '../data/categories';
 import { useStore } from '../context/StoreContext';
 
 const navCategories = ['fabrics', 'laces', 'accessories'];
-const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174/admin';
+const ADMIN_URL = '/admin';
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);

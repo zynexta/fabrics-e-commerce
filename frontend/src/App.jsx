@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
@@ -20,18 +20,7 @@ import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import { AboutPage, ContactPage, PolicyPage, NotFoundPage } from './pages/EditorialPages';
 
-const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174/admin';
-
-function AdminRedirect() {
-  useEffect(() => {
-    window.location.replace(`${ADMIN_URL.replace(/\/$/, '')}/login`);
-  }, []);
-  return (
-    <main className="min-h-[60vh] flex items-center justify-center text-xs uppercase tracking-[0.2em] text-[#292622]/70">
-      Redirecting to Admin Login...
-    </main>
-  );
-}
+const AdminApp = lazy(() => import('./admin/App'));
 
 function SmoothScrollManager() {
   const { pathname } = useLocation();
@@ -114,50 +103,72 @@ const privacySections = [
   },
 ];
 
+function StorefrontShell() {
+  return (
+    <>
+      <SmoothScrollManager />
+      <div className="min-h-screen flex flex-col bg-[#FCFAF7] text-[#292622]">
+        <Header />
+        <div className="flex-1">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/collections/:category" element={<CollectionPage />} />
+            <Route path="/products/:slug" element={<ProductDetailPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route
+              path="/shipping-policy"
+              element={<PolicyPage title="Shipping Policy" sections={shippingSections} />}
+            />
+            <Route
+              path="/return-policy"
+              element={<PolicyPage title="Returns & Exchanges" sections={returnSections} />}
+            />
+            <Route
+              path="/privacy-policy"
+              element={<PolicyPage title="Privacy Policy" sections={privacySections} />}
+            />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </div>
+        <Footer />
+        <BagDrawer />
+        <WishlistDrawer />
+        <SearchOverlay />
+        <QuickViewModal />
+        <AccountModal />
+      </div>
+    </>
+  );
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <StoreProvider>
         <BrowserRouter>
-          <SmoothScrollManager />
-          <div className="min-h-screen flex flex-col bg-[#FCFAF7] text-[#292622]">
-            <Header />
-            <div className="flex-1">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/collections/:category" element={<CollectionPage />} />
-                <Route path="/products/:slug" element={<ProductDetailPage />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/account" element={<AccountPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route
-                  path="/shipping-policy"
-                  element={<PolicyPage title="Shipping Policy" sections={shippingSections} />}
-                />
-                <Route
-                  path="/return-policy"
-                  element={<PolicyPage title="Returns & Exchanges" sections={returnSections} />}
-                />
-                <Route
-                  path="/privacy-policy"
-                  element={<PolicyPage title="Privacy Policy" sections={privacySections} />}
-                />
-                <Route path="/admin" element={<AdminRedirect />} />
-                <Route path="/admin/*" element={<AdminRedirect />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </div>
-            <Footer />
-            <BagDrawer />
-            <WishlistDrawer />
-            <SearchOverlay />
-            <QuickViewModal />
-            <AccountModal />
-          </div>
+          <Routes>
+            <Route
+              path="/admin/*"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="min-h-screen flex items-center justify-center bg-[#F7F6F3] text-xs uppercase tracking-[0.2em] text-[#282521]">
+                      Loading Atelier Console...
+                    </div>
+                  }
+                >
+                  <AdminApp />
+                </Suspense>
+              }
+            />
+            <Route path="/*" element={<StorefrontShell />} />
+          </Routes>
         </BrowserRouter>
       </StoreProvider>
     </MotionConfig>

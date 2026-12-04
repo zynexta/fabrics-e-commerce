@@ -18,16 +18,16 @@ import {
 import { useAdminAuth } from '../context/AdminAuthContext';
 
 const navItems = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/products', label: 'Products', icon: Package },
-  { to: '/categories', label: 'Categories', icon: FolderTree },
-  { to: '/collections', label: 'Collections', icon: Layers },
-  { to: '/inventory', label: 'Inventory', icon: Boxes },
-  { to: '/orders', label: 'Orders', icon: ShoppingCart },
-  { to: '/customers', label: 'Customers', icon: Users },
-  { to: '/payments', label: 'Payments', icon: CreditCard },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/products', label: 'Products', icon: Package },
+  { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+  { to: '/admin/collections', label: 'Collections', icon: Layers },
+  { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
+  { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
+  { to: '/admin/customers', label: 'Customers', icon: Users },
+  { to: '/admin/payments', label: 'Payments', icon: CreditCard },
+  { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function AdminLayout() {

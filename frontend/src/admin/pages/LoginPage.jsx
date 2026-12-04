@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
-
-const STOREFRONT_URL = import.meta.env.VITE_FRONTEND_URL || 'http://localhost:5173';
 
 export default function LoginPage() {
   const { login } = useAdminAuth();
@@ -21,7 +19,7 @@ export default function LoginPage() {
     setError('');
     try {
       await login(data.email, data.password);
-      navigate('/');
+      navigate('/admin');
     } catch (err) {
       setError(err.response?.data?.message || 'Sign in failed');
     }
@@ -31,13 +29,13 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-[#F7F6F3] px-4 py-10">
       <div className="w-full max-w-md space-y-4">
         <div>
-          <a
-            href={STOREFRONT_URL}
+          <Link
+            to="/"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#651728]/30 bg-[#FFFFFF] text-xs uppercase tracking-[0.14em] text-[#651728] font-medium hover:bg-[#651728] hover:text-[#FCFAF7] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 stroke-[1.75]" />
             <span>Back to Home</span>
-          </a>
+          </Link>
         </div>
         <div className="w-full bg-[#FFFFFF] border border-[#282521]/12 p-8 sm:p-10 space-y-6">
         <div className="text-center space-y-2.5">
