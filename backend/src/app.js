@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -12,11 +15,13 @@ import { sanitizeNoSql } from './middleware/validate.js';
 import { verifyCsrf } from './middleware/csrf.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: false }));
 
   const allowedOrigins = [
     env.clientUrl,
@@ -65,6 +70,14 @@ export function createApp() {
 
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   app.use('/api/v1', apiRateLimiter, verifyCsrf, apiRoutes);
+
+  const adminDistPath = path.resolve(__dirname, '../admin/dist');
+  if (fs.existsSync(adminDistPath)) {
+    app.use('/admin', express.static(adminDistPath));
+    app.get('/admin/*', (_req, res) => {
+      res.sendFile(path.join(adminDistPath, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

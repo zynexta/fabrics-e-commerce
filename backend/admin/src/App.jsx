@@ -46,7 +46,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AdminAuthProvider>
-          <BrowserRouter>
+          <BrowserRouter basename="/admin">
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route

@@ -20,7 +20,7 @@ import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import { AboutPage, ContactPage, PolicyPage, NotFoundPage } from './pages/EditorialPages';
 
-const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174';
+const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174/admin';
 
 function AdminRedirect() {
   useEffect(() => {

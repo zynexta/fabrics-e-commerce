@@ -17,7 +17,7 @@ import { useStore } from '../context/StoreContext';
 import { apiRequest } from '../services/api';
 import { usePageMeta } from '../hooks/usePageMeta';
 
-const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174';
+const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174/admin';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
