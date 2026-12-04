@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
+import { connectDatabase } from './config/db.js';
 import { swaggerSpec } from './config/swagger.js';
 import apiRoutes from './routes/index.js';
 import { apiRateLimiter } from './middleware/rateLimiters.js';
@@ -21,6 +22,10 @@ export function createApp() {
   const allowedOrigins = [
     env.clientUrl,
     env.adminUrl,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : null,
     ...(!env.isProd ? ['http://127.0.0.1:5173', 'http://127.0.0.1:5174'] : []),
   ].filter(Boolean);
   app.use(
@@ -54,20 +59,39 @@ export function createApp() {
     app.use(morgan('combined'));
   }
 
-  app.get('/health', (_req, res) => {
+  const healthHandler = (_req, res) => {
     res.status(200).json({
       success: true,
       service: 'maison-etoffe-api',
       environment: env.nodeEnv,
       timestamp: new Date().toISOString(),
     });
-  });
+  };
+
+  app.get('/health', healthHandler);
+  app.get('/api/health', healthHandler);
 
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-  app.use('/api/v1', apiRateLimiter, verifyCsrf, apiRoutes);
+  app.use(
+    '/api/v1',
+    async (_req, _res, next) => {
+      try {
+        await connectDatabase();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    },
+    apiRateLimiter,
+    verifyCsrf,
+    apiRoutes
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;
 }
+
+const app = createApp();
+export default app;
