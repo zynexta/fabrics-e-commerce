@@ -2,14 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { products as fallbackProducts } from '../../data/products';
-import { primaryCategories } from '../../data/categories';
 import { useStore } from '../../context/StoreContext';
 import { apiRequest } from '../../services/api';
 import ProductCard from '../product/ProductCard';
 
 export default function SearchOverlay() {
-  const { isSearchOpen, setIsSearchOpen } = useStore();
+  const { isSearchOpen, setIsSearchOpen, liveCategories } = useStore();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const inputRef = useRef(null);
@@ -30,23 +28,15 @@ export default function SearchOverlay() {
       return;
     }
 
-    const q = trimmed.toLowerCase();
-    const localMatches = fallbackProducts.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.material.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.subcategory.toLowerCase().includes(q)
-    );
-    setResults(localMatches);
-
     let active = true;
     const timer = setTimeout(() => {
       apiRequest(`/products?q=${encodeURIComponent(trimmed)}&limit=8`)
         .then((d) => {
-          if (active && d?.products?.length) setResults(d.products);
+          if (active) setResults(d?.products || []);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (active) setResults([]);
+        });
     }, 300);
 
     return () => {
@@ -100,7 +90,7 @@ export default function SearchOverlay() {
                     Popular Departments
                   </p>
                   <div className="flex flex-wrap gap-3">
-                    {primaryCategories.map((c) => (
+                    {(liveCategories || []).map((c) => (
                       <Link
                         key={c.slug}
                         to={`/collections/${c.slug}`}

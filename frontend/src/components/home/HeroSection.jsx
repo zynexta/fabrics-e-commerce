@@ -1,11 +1,32 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { siteConfig } from '../../data/siteConfig';
+import { useStore } from '../../context/StoreContext';
 
 export default function HeroSection() {
-  const slides = siteConfig.heroSlides;
+  const { liveHomepage } = useStore();
+  const slides = useMemo(() => {
+    const activeBanners = (liveHomepage?.banners || []).filter((b) => b?.isActive !== false);
+    if (activeBanners.length > 0) {
+      return activeBanners.map((b) => ({
+        id: b._id || b.title,
+        eyebrow: b.eyebrow || '',
+        heading: b.heading || b.title || '',
+        subheading: b.subheading || '',
+        description: b.description || '',
+        ctaLabel: b.ctaLabel || 'Explore Collections',
+        ctaLink: b.ctaLink || '/collections/all',
+        image: b.desktopImage?.url || '/images/hero-silk.jpg',
+        mobileImage: b.mobileImage?.url || b.desktopImage?.url || '/images/hero-silk.jpg',
+        desktopPosition: b.desktopPosition || 'object-center',
+        mobilePosition: b.mobilePosition || 'object-center',
+        alt: b.heading || b.title || 'Featured collection banner',
+      }));
+    }
+    return siteConfig.heroSlides;
+  }, [liveHomepage]);
   const [current, setCurrent] = useState(0);
   const touchStartX = useRef(null);
 

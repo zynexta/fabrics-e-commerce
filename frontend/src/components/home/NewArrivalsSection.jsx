@@ -2,25 +2,30 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { products as fallbackProducts } from '../../data/products';
 import { apiRequest } from '../../services/api';
 import ProductCard, { ProductCardSkeleton } from '../product/ProductCard';
 
 export default function NewArrivalsSection() {
-  const [items, setItems] = useState(() =>
-    fallbackProducts.filter((p) => p.isNewArrival).slice(0, 4)
-  );
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     apiRequest('/products?newArrival=true&limit=4')
-      .then((data) => {
-        if (active && data?.products?.length > 0) {
+      .then(async (data) => {
+        if (!active) return;
+        if (data?.products?.length > 0) {
           setItems(data.products.slice(0, 4));
+          return;
+        }
+        const latest = await apiRequest('/products?limit=4');
+        if (active) {
+          setItems((latest?.products || []).slice(0, 4));
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setItems([]);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -52,6 +57,11 @@ export default function NewArrivalsSection() {
         </div>
 
         {/* Unified 4-Column Product Grid */}
+        {!loading && items.length === 0 ? (
+          <div className="text-center py-10 text-sm text-[#292622]/65">
+            No products published yet. Add products from the Admin console to display them here.
+          </div>
+        ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6">
           {loading && items.length === 0
             ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
@@ -71,6 +81,7 @@ export default function NewArrivalsSection() {
                 </motion.div>
               ))}
         </div>
+        )}
 
         {/* Centered Rich Burgundy CTA */}
         <div className="mt-10 sm:mt-12 flex justify-center">

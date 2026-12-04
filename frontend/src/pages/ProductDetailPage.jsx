@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, Heart, ZoomIn, MessageCircle, Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import { getProductBySlug, getRelatedProducts } from '../data/products';
-import { getCategoryBySlug } from '../data/categories';
 import { siteConfig } from '../data/siteConfig';
 import { useStore } from '../context/StoreContext';
 import { apiRequest } from '../services/api';
@@ -11,24 +9,28 @@ import { usePageMeta } from '../hooks/usePageMeta';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
-  const [product, setProduct] = useState(() => getProductBySlug(slug) || null);
-  const [loading, setLoading] = useState(() => !getProductBySlug(slug));
+  const [product, setProduct] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const local = getProductBySlug(slug) || null;
-    setProduct(local);
-    setLoading(!local);
+    let active = true;
+    setProduct(null);
+    setRelated([]);
+    setLoading(true);
     apiRequest(`/products/${slug}`)
       .then((d) => {
+        if (!active) return;
         if (d?.product) {
           const p = d.product;
           const mappedImages = (p.images || [])
             .map((img) => (typeof img === 'string' ? img : img?.url))
             .filter(Boolean);
+          const categorySlug = p.mainCategory?.slug || p.category;
           setProduct({
             ...p,
             id: p._id || p.id,
-            category: p.mainCategory?.slug || p.category,
+            category: categorySlug,
             categoryName: p.mainCategory?.name || '',
             minOrderQty: p.minOrderQuantity ?? p.minOrderQty ?? 1,
             qtyStep: p.quantityIncrement ?? p.qtyStep ?? 1,
@@ -37,10 +39,28 @@ export default function ProductDetailPage() {
             colors: p.colors?.length ? p.colors : p.color ? [{ name: p.color, hex: p.colorHex || '#F4EFE6' }] : [],
             images: mappedImages.length ? mappedImages : ['/images/cat-fabrics.jpg'],
           });
+          if (categorySlug) {
+            apiRequest(`/products?category=${encodeURIComponent(categorySlug)}&limit=5`)
+              .then((rel) => {
+                if (active && rel?.products) {
+                  setRelated(
+                    rel.products.filter((item) => (item._id || item.id) !== (p._id || p.id)).slice(0, 4)
+                  );
+                }
+              })
+              .catch(() => {});
+          }
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (active) setProduct(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   const navigate = useNavigate();
@@ -95,8 +115,7 @@ export default function ProductDetailPage() {
     );
   }
 
-  const categoryObj = findLiveCategory(product.category) || getCategoryBySlug(product.category);
-  const related = getRelatedProducts(product, 4);
+  const categoryObj = findLiveCategory(product.category);
   const wishlisted = isInWishlist(product.id);
   const step = product.qtyStep || 1;
   const min = product.minOrderQty || 1;

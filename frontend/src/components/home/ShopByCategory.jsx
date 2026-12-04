@@ -2,28 +2,19 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { primaryCategories } from '../../data/categories';
 import { useStore } from '../../context/StoreContext';
 
 export default function ShopByCategory() {
   const { liveCategories } = useStore();
 
   const displayCategories = useMemo(() => {
-    if (!liveCategories?.length) return primaryCategories;
-    const staticBySlug = new Map(primaryCategories.map((c) => [c.slug, c]));
-    return liveCategories.map((cat) => {
-      const s = cat.slug?.toLowerCase();
-      const staticMatch =
-        staticBySlug.get(s) ||
-        staticBySlug.get(`${s}s`) ||
-        (s?.endsWith('s') ? staticBySlug.get(s.slice(0, -1)) : null);
-      return {
-        id: cat._id || cat.slug,
-        slug: cat.slug,
-        name: cat.name,
-        image: cat.image?.url || staticMatch?.image || '/images/cat-fabrics.jpg',
-      };
-    });
+    if (!liveCategories?.length) return [];
+    return liveCategories.map((cat) => ({
+      id: cat._id || cat.slug,
+      slug: cat.slug,
+      name: cat.name,
+      image: cat.image?.url || '/images/cat-fabrics.jpg',
+    }));
   }, [liveCategories]);
   return (
     <section className="py-16 sm:py-20 lg:py-24 bg-[#FCFAF7]">

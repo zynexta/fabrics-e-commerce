@@ -2,8 +2,6 @@ import { useState, useMemo, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { SlidersHorizontal, X, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { getCategoryBySlug, getSubcategoryName } from '../data/categories';
-import { products as fallbackProducts } from '../data/products';
 import { apiRequest } from '../services/api';
 import { useStore } from '../context/StoreContext';
 import ProductCard, { ProductCardSkeleton } from '../components/product/ProductCard';
@@ -15,23 +13,19 @@ export default function CollectionPage() {
   const { findLiveCategory, liveCategoryList } = useStore();
 
   const liveCat = findLiveCategory(category);
-  const staticCat = getCategoryBySlug(category);
   const categoryObj = useMemo(() => {
-    if (liveCat) {
-      const childSubs = liveCategoryList
-        .filter((c) => c.parentCategory === liveCat._id)
-        .map((c) => ({ id: c.slug, name: c.name }));
-      return {
-        ...staticCat,
-        id: liveCat._id,
-        slug: liveCat.slug,
-        name: liveCat.name,
-        description: liveCat.description || staticCat?.description || '',
-        subcategories: childSubs.length ? childSubs : staticCat?.subcategories || [],
-      };
-    }
-    return staticCat;
-  }, [liveCat, staticCat, liveCategoryList]);
+    if (!liveCat) return null;
+    const childSubs = liveCategoryList
+      .filter((c) => c.parentCategory === liveCat._id)
+      .map((c) => ({ id: c.slug, name: c.name }));
+    return {
+      id: liveCat._id,
+      slug: liveCat.slug,
+      name: liveCat.name,
+      description: liveCat.description || '',
+      subcategories: childSubs,
+    };
+  }, [liveCat, liveCategoryList]);
 
   const initialSub = searchParams.get('subcategory') || '';
   const initialQuery = searchParams.get('q') || '';
@@ -80,9 +74,17 @@ export default function CollectionPage() {
     };
   }, [category, selectedSubcategory, searchTerm, selectedColor, selectedMaterial, maxPrice, inStockOnly, sortBy]);
 
+  const selectedSubName = useMemo(() => {
+    if (!selectedSubcategory) return '';
+    return (
+      categoryObj?.subcategories?.find((s) => s.id === selectedSubcategory)?.name ||
+      selectedSubcategory
+    );
+  }, [categoryObj, selectedSubcategory]);
+
   const pageTitle = categoryObj
     ? selectedSubcategory
-      ? `${getSubcategoryName(category, selectedSubcategory)} — ${categoryObj.name}`
+      ? `${selectedSubName} — ${categoryObj.name}`
       : categoryObj.name
     : 'All Collections';
 
@@ -91,11 +93,7 @@ export default function CollectionPage() {
     categoryObj?.description || 'Browse our complete library of luxury fabrics, laces, linings, and tailoring accessories.'
   );
 
-  const baseProducts = useMemo(() => {
-    if (apiProducts) return apiProducts;
-    if (category === 'all') return fallbackProducts;
-    return fallbackProducts.filter((p) => p.category === category);
-  }, [apiProducts, category]);
+  const baseProducts = useMemo(() => apiProducts || [], [apiProducts]);
 
   const availableColors = useMemo(() => {
     const map = new Map();
@@ -118,57 +116,7 @@ export default function CollectionPage() {
     return Array.from(set);
   }, [baseProducts]);
 
-  const filteredProducts = useMemo(() => {
-    if (apiProducts) return apiProducts;
-    let list = [...baseProducts];
-
-    if (selectedSubcategory) {
-      list = list.filter((p) => {
-        const subSlug = typeof p.subcategory === 'string' ? p.subcategory : p.subcategory?.slug;
-        return subSlug === selectedSubcategory;
-      });
-    }
-
-    if (searchTerm.trim()) {
-      const q = searchTerm.trim().toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.material.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
-      );
-    }
-
-    if (selectedColor) {
-      list = list.filter((p) => p.colors?.some((c) => c.name === selectedColor));
-    }
-
-    if (selectedMaterial) {
-      list = list.filter((p) => p.material.includes(selectedMaterial));
-    }
-
-    list = list.filter((p) => p.price <= maxPrice);
-
-    if (inStockOnly) {
-      list = list.filter((p) => p.inStock);
-    }
-
-    if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
-    else if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
-    else if (sortBy === 'name-asc') list.sort((a, b) => a.name.localeCompare(b.name));
-
-    return list;
-  }, [
-    apiProducts,
-    baseProducts,
-    selectedSubcategory,
-    searchTerm,
-    selectedColor,
-    selectedMaterial,
-    maxPrice,
-    inStockOnly,
-    sortBy,
-  ]);
+  const filteredProducts = baseProducts;
 
   const clearAllFilters = () => {
     setSelectedSubcategory('');
@@ -326,7 +274,7 @@ export default function CollectionPage() {
           {selectedSubcategory && (
             <>
               <span>/</span>
-              <span className="text-[#AD9065]">{getSubcategoryName(category, selectedSubcategory)}</span>
+              <span className="text-[#AD9065]">{selectedSubName}</span>
             </>
           )}
         </nav>
@@ -335,7 +283,7 @@ export default function CollectionPage() {
           <div className="max-w-2xl">
             <h1 className="font-serif text-3xl sm:text-4xl text-[#282521] font-normal mb-1.5">
               {selectedSubcategory
-                ? getSubcategoryName(category, selectedSubcategory)
+                ? selectedSubName
                 : categoryObj
                 ? categoryObj.name
                 : 'All Collections'}
